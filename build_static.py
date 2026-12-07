@@ -13,6 +13,7 @@ import pathlib
 import re
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 
 BASE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
@@ -68,7 +69,8 @@ def inline_avatars(state):
 
 
 def render(state, hist, events, out_path):
-    cutoff = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+    UTC8 = timezone(timedelta(hours=8))
+    cutoff = datetime.now(UTC8).strftime("%Y-%m-%d %H:%M:%S")
     payload = json.dumps(
         {"state": state, "hist": hist, "events": events},
         ensure_ascii=False,

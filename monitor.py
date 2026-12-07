@@ -39,7 +39,7 @@ DATA_DIR = BASE / "data"
 ASSET_DIR = BASE / "assets"
 BACKUP_DIR = DATA_DIR / "backups"
 CONFIG_PATH = BASE / "config.json"
-DB_PATH = DATA_DIR / "fans.db"
+DB_PATH = Path(os.environ["FB_DB_PATH"]) if os.environ.get("FB_DB_PATH") else (DATA_DIR / "fans.db")
 HTML_PATH = BASE / "dashboard.html"
 AVATAR_PATH = ASSET_DIR / "avatar.jpg"          # 兼容旧缓存
 
