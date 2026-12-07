@@ -1,0 +1,16 @@
+# 数据与运行时产物
+logs/
+publish/
+backup/
+public/
+browser-profile/
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+Thumbs.db
+.DS_Store

@@ -1,0 +1,60 @@
+name: Update Bilibili Fans Board
+
+on:
+  schedule:
+    # GitHub 免费版 cron 存在 5-20 分钟调度延迟，实际刷新间隔约 20-40 分钟
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: update-board
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Collect and build
+        run: python build_static.py --out public/index.html --fetch
+
+      - name: Commit new samples
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fans.db
+          if git diff --cached --quiet; then
+            echo "no new samples"
+          else
+            git commit -m "data: $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
+
+      - name: Upload pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

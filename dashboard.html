@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B站粉丝对比监控台</title>
+<style>
+:root[data-theme="light"]{
+  --bg:#f5f6fa; --card:#ffffff; --card2:#fafbfe; --text:#1b1f2a; --muted:#8a91a3;
+  --border:#e9ecf3; --shadow:0 6px 24px rgba(30,40,70,.06);
+  --brand:#fb7299; --brand-soft:#fff0f5; --up:#e8384f; --down:#12a06a;
+  --grid:#eef1f6; --chip:#f3f5fa; --ring-track:#eef1f6;
+}
+:root[data-theme="dark"]{
+  --bg:#12141c; --card:#1b1e29; --card2:#222634; --text:#eef0f7; --muted:#8b93a8;
+  --border:#2c3142; --shadow:0 6px 24px rgba(0,0,0,.28);
+  --brand:#fb7299; --brand-soft:#3a2230; --up:#ff6b7f; --down:#3ddc9a;
+  --grid:#2a2f3e; --chip:#272c3b; --ring-track:#2c3142;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+.wrap{max-width:1360px;margin:0 auto;padding:22px 24px 28px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.up{color:var(--up)!important}.down{color:var(--down)!important}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:inherit}
+
+/* header */
+header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#fb7299,#ff9db8);
+  display:grid;place-items:center;box-shadow:0 6px 16px rgba(251,114,153,.32);flex:none}
+.logo svg{width:24px;height:24px}
+.htitle h1{font-size:19px;font-weight:700;letter-spacing:.3px;line-height:1.3}
+.htitle p{font-size:12px;color:var(--muted);margin-top:2px}
+.hright{margin-left:auto;display:flex;align-items:center;gap:9px}
+.pill{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
+  background:var(--chip);font-size:12.5px;font-weight:600;border:1px solid var(--border)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--down);flex:none}
+.dot.ok{box-shadow:0 0 0 0 rgba(18,160,106,.5);animation:pulse 2s infinite}
+.dot.err{background:var(--up)}.dot.warn{background:#f0a35a}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,160,106,.45)}70%{box-shadow:0 0 0 7px rgba(18,160,106,0)}100%{box-shadow:0 0 0 0 rgba(18,160,106,0)}}
+.iconbtn{width:36px;height:36px;border-radius:10px;background:var(--chip);border:1px solid var(--border);
+  display:grid;place-items:center;font-size:15px;transition:.18s}
+.iconbtn:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-1px)}
+
+/* 对比卡片 */
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:16px}
+.acct{padding:16px 18px 12px;position:relative;overflow:hidden;border-top:3px solid var(--ac)}
+.acct::after{content:"";position:absolute;right:-40px;top:-60px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,var(--ac-soft),transparent 70%);pointer-events:none}
+.accttop{display:flex;align-items:center;gap:10px;position:relative}
+.rk{width:22px;height:22px;border-radius:7px;background:var(--chip);border:1px solid var(--border);
+  display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--muted);flex:none}
+.rk.top{background:var(--ac);color:#fff;border-color:transparent}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--ac);flex:none;background:var(--chip)}
+.avf{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;
+  color:#fff;background:var(--ac);flex:none}
+.who{min-width:0}
+.who b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.tagline{display:flex;align-items:center;gap:7px;margin-top:2px;font-size:11px;color:var(--muted)}
+.tag{padding:1px 6px;border-radius:4px;background:var(--ac-soft);color:var(--ac);font-weight:700;font-size:10px;
+  border:1px solid transparent}
+.ext{margin-left:auto;font-size:14px;color:var(--muted);text-decoration:none;flex:none}
+.ext:hover{color:var(--ac)}
+.acctnum{display:flex;align-items:baseline;gap:6px;margin-top:12px}
+.acctnum .fnum{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.acctnum .unit{font-size:11.5px;color:var(--muted);font-weight:600}
+.acctsub{display:flex;align-items:center;gap:7px;font-size:11.5px;margin-top:5px;flex-wrap:wrap}
+.acctsub b{font-weight:800}
+.spark{width:100%;height:40px;display:block;margin:8px 0 4px}
+.spark path{fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linejoin:round}
+.spark .area{fill:var(--ac-soft);stroke:none}
+.acctfoot{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);
+  border-top:1px dashed var(--border);padding-top:9px;flex-wrap:wrap}
+.acctfoot b{color:var(--text);font-weight:700}
+.acctfoot .right{margin-left:auto}
+.errline{font-size:11px;color:var(--up);margin-top:6px;display:none}
+
+/* 目标 */
+.goals{padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.goals h3{font-size:13px;font-weight:700;flex:none}
+.goals h3 span{display:block;font-size:10.5px;color:var(--muted);font-weight:500;margin-top:3px}
+#goals{display:flex;align-items:center;gap:18px 26px;flex-wrap:wrap;flex:1 1 640px}
+.goalitem{display:flex;align-items:center;gap:12px}
+.ring{width:76px;height:76px;position:relative;flex:none}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring .rt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .rt b{font-size:15px;font-weight:800;line-height:1.1}
+.ring .rt span{font-size:9px;color:var(--muted);display:block}
+.ginfo{font-size:12px;line-height:1.65}
+.ginfo b{color:var(--text);font-weight:700}
+.ginfo p{font-size:11px;color:var(--muted)}
+
+/* chart */
+.chartcard{padding:18px 20px 14px;margin-bottom:16px}
+.cardhead{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.cardhead h2{font-size:14.5px;font-weight:700}
+.legend{display:flex;gap:6px;flex-wrap:wrap}
+.lg{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;border:1px solid var(--border);
+  background:var(--card2);font-size:11.5px;font-weight:600;transition:.15s}
+.lg i{width:8px;height:8px;border-radius:2px;flex:none}
+.lg.off{opacity:.4}
+.lg b{font-weight:700}
+.toggles{margin-left:auto;display:flex;gap:3px;background:var(--chip);padding:3px;border-radius:9px}
+.toggles button{padding:6px 11px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted);transition:.15s}
+.toggles button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.chart-sub{font-size:11.5px;color:var(--muted);margin-bottom:6px;min-height:16px}
+.canvasbox{position:relative;height:292px}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.tooltip{position:absolute;pointer-events:none;background:var(--card);color:var(--text);
+  border:1px solid var(--border);padding:9px 11px;border-radius:10px;font-size:11.5px;line-height:1.7;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transition:opacity .12s;transform:translate(-50%,-108%);z-index:5;white-space:nowrap}
+.tooltip.show{opacity:1}
+.tooltip .tt{font-size:10.5px;color:var(--muted);margin-bottom:4px}
+.trow{display:flex;align-items:center;gap:6px}
+.trow i{width:7px;height:7px;border-radius:2px;flex:none}
+.trow b{margin-left:auto;padding-left:14px;font-weight:700}
+.chartfoot{display:flex;gap:20px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);
+  border-top:1px solid var(--border);padding-top:11px;margin-top:6px}
+.chartfoot b{color:var(--text);font-weight:700}
+
+/* lower */
+.lower{display:grid;grid-template-columns:1.18fr 1fr;gap:16px;margin-bottom:16px}
+.tablecard{padding:16px 18px}
+.tablecard h2,.events h2{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.tablecard h2 span,.events h2 span{font-size:10.5px;font-weight:500;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:11px;color:var(--muted);font-weight:600;text-align:right;padding:6px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child{text-align:left}
+td{padding:9px 6px;border-bottom:1px dashed var(--border);text-align:right;white-space:nowrap}
+td:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+.tname{display:flex;align-items:center;gap:7px}
+.tname i{width:8px;height:8px;border-radius:2px;flex:none}
+.tname b{font-weight:700;font-size:12px}
+.tname em{font-style:normal;font-size:9.5px;color:var(--muted)}
+.events{padding:16px 18px;display:flex;flex-direction:column}
+.evlist{overflow-y:auto;max-height:268px;display:flex;flex-direction:column;gap:1px}
+.evlist::-webkit-scrollbar{width:5px}
+.evlist::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px}
+.ev{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px dashed var(--border);font-size:11.5px}
+.ev:last-child{border-bottom:none}
+.evtime{color:var(--muted);width:78px;flex:none}
+.evname{display:flex;align-items:center;gap:5px;min-width:0;max-width:110px}
+.evname i{width:7px;height:7px;border-radius:2px;flex:none}
+.evname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evdelta{font-weight:800;font-size:12.5px;min-width:42px}
+.evafter{margin-left:auto;color:var(--muted)}
+.evafter b{color:var(--text);font-weight:700}
+.empty{padding:30px 10px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+
+/* footer */
+.foot{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:13px 18px;font-size:11.5px;color:var(--muted)}
+.foot .sep{flex:1}
+.foot b{color:var(--text);font-weight:700}
+.txtbtn{color:var(--brand);font-weight:600;font-size:11.5px;text-decoration:none}
+.txtbtn:hover{text-decoration:underline}
+.errbar{display:none;padding:11px 16px;border-radius:11px;background:rgba(232,56,79,.1);
+  color:var(--up);font-size:12.5px;font-weight:600;margin-bottom:14px;border:1px solid rgba(232,56,79,.25)}
+.errbar.show{display:block}
+.snapbar{align-items:center;gap:8px;padding:10px 15px;border-radius:11px;
+  background:rgba(240,163,90,.12);color:#b4701f;font-size:12.5px;font-weight:600;margin-bottom:14px;
+  border:1px solid rgba(240,163,90,.32)}
+:root[data-theme="dark"] .snapbar{color:#f0a35a;background:rgba(240,163,90,.12)}
+
+/* drawer */
+.mask{position:fixed;inset:0;background:rgba(15,18,28,.42);opacity:0;visibility:hidden;transition:.22s;z-index:20}
+.mask.show{opacity:1;visibility:visible}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:372px;max-width:92vw;background:var(--card);
+  border-left:1px solid var(--border);box-shadow:-12px 0 40px rgba(0,0,0,.14);z-index:21;
+  transform:translateX(100%);transition:transform .26s cubic-bezier(.22,.8,.3,1);padding:24px;overflow-y:auto}
+.drawer.show{transform:translateX(0)}
+.drawer h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.drawer .dsub{font-size:11.5px;color:var(--muted);margin-bottom:20px;line-height:1.7}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;font-weight:600;margin-bottom:7px}
+.field .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+.field input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);font-size:12.5px;outline:none}
+.field input:focus{border-color:var(--brand)}
+.accrow{display:grid;grid-template-columns:1.3fr 1fr 26px;gap:6px;margin-bottom:6px;align-items:center}
+.accrow input{padding:7px 9px;font-size:11.5px}
+.accrow .del{width:24px;height:26px;border-radius:7px;color:var(--muted);font-size:14px}
+.accrow .del:hover{color:var(--up);background:rgba(232,56,79,.08)}
+.addacc{width:100%;padding:8px;border-radius:8px;border:1px dashed var(--border);font-size:11.5px;
+  color:var(--muted);font-weight:600;margin-top:2px}
+.addacc:hover{color:var(--brand);border-color:var(--brand)}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border)}
+.switch span{font-size:12.5px;font-weight:600}
+.switch small{display:block;font-size:10.5px;color:var(--muted);font-weight:400;margin-top:3px}
+.tg{width:40px;height:22px;border-radius:99px;background:var(--border);position:relative;transition:.2s;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+  background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tg.on{background:var(--brand)}
+.tg.on::after{transform:translateX(18px)}
+.btnrow{display:flex;gap:9px;margin-top:20px}
+.primary{flex:1;padding:11px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;font-size:12.5px}
+.primary:hover{filter:brightness(1.05)}
+.ghost{padding:11px 16px;border-radius:10px;background:var(--chip);border:1px solid var(--border);
+  font-size:12.5px;font-weight:600;text-align:center;text-decoration:none;display:block}
+.ghost:hover{border-color:var(--brand)}
+.danger{width:100%;margin-top:10px;padding:11px;border-radius:10px;
+  border:1px solid rgba(232,56,79,.35);color:var(--up);font-size:12.5px;font-weight:600;background:transparent}
+.danger:hover{background:rgba(232,56,79,.08)}
+.divider{height:1px;background:var(--border);margin:22px 0 16px}
+.sect{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:10px}
+.closex{position:absolute;right:18px;top:18px;font-size:20px;color:var(--muted);width:30px;height:30px}
+.closex:hover{color:var(--text)}
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;place-items:center;text-align:center}
+.overlay.show{display:grid}
+.overlay div{font-size:17px;font-weight:700;line-height:2}
+.overlay small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+
+@media(max-width:1060px){ .lower{grid-template-columns:1fr} }
+@media(max-width:640px){
+  .acctnum .fnum{font-size:29px}
+  .canvasbox{height:240px}
+  .goals{gap:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="errbar" id="errbar"></div>
+  <div class="snapbar" id="snapbar" style="display:none"></div>
+
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="6.5" width="18" height="13" rx="3"></rect>
+        <path d="M7.5 6.5 5.5 3.5M16.5 6.5 18.5 3.5"></path>
+        <path d="M8.5 11.5v2.5M15.5 11.5v2.5"></path>
+      </svg>
+    </div>
+    <div class="htitle">
+      <h1>B站粉丝对比监控台</h1>
+      <p id="hsub">本地采集 · 多账号横向对比 · 数据只存在本机</p>
+    </div>
+    <div class="hright">
+      <div class="pill"><span class="dot ok" id="statusdot"></span><span id="statustext">连接中</span></div>
+      <button class="iconbtn" id="refreshBtn" title="立即刷新">↻</button>
+      <button class="iconbtn" id="themeBtn" title="切换深浅主题">◐</button>
+      <button class="iconbtn" id="setBtn" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <section class="compare" id="compare"></section>
+
+  <section class="card goals" id="goalsBlock" style="display:none">
+    <h3>主账号目标进度<span id="goalOwner">—</span></h3>
+    <div id="goals"></div>
+  </section>
+
+  <section class="card chartcard">
+    <div class="cardhead">
+      <h2>粉丝走势对比</h2>
+      <div class="legend" id="legend"></div>
+      <div class="toggles" id="rangeGroup">
+        <button data-r="1h">1 小时</button>
+        <button data-r="6h">6 小时</button>
+        <button data-r="24h" class="on">24 小时</button>
+        <button data-r="7d">7 天</button>
+        <button data-r="all">全部</button>
+      </div>
+    </div>
+    <div class="cardhead" style="margin-bottom:2px">
+      <div class="toggles" id="modeGroup">
+        <button data-m="abs" class="on">绝对粉丝数</button>
+        <button data-m="delta">区间增量</button>
+      </div>
+      <span class="muted" style="font-size:11px">阶梯线，只在数值真正变化时跳变</span>
+    </div>
+    <div class="chart-sub" id="chartSub">加载中…</div>
+    <div class="canvasbox">
+      <canvas id="chart"></canvas>
+      <div class="tooltip" id="tip"></div>
+    </div>
+    <div class="chartfoot">
+      <span>区间最高 <b class="num" id="fHigh">—</b></span>
+      <span>区间最低 <b class="num" id="fLow">—</b></span>
+      <span>区间跨度 <b class="num" id="fSpan">—</b></span>
+      <span id="fNote" style="margin-left:auto">—</span>
+    </div>
+  </section>
+
+  <div class="lower">
+    <div class="card tablecard">
+      <h2>对比明细 <span>主账号为基准，其余为参考</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>账号</th>
+            <th>当前粉丝</th>
+            <th>今日净增</th>
+            <th>24h 净增</th>
+            <th>7 日净增</th>
+            <th>涨速/时</th>
+            <th>变动</th>
+            <th>较主账号</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="card events">
+      <h2>变动记录 <span>全部账号 · 最新在前</span></h2>
+      <div class="evlist" id="evlist"><div class="empty">正在加载变动记录…</div></div>
+    </div>
+  </div>
+
+  <div class="card foot">
+    <span><span class="dot ok" style="display:inline-block;vertical-align:middle;margin-right:6px" id="footdot"></span><b id="fstatus">监控中</b></span>
+    <span>监控 <b class="num" id="fcount">—</b> 个账号</span>
+    <span>采集间隔 <b class="num" id="finterval">—</b> 秒</span>
+    <span>上次同步 <b class="num" id="flast">—</b></span>
+    <span>下轮刷新 <b class="num" id="fnext">—</b></span>
+    <span class="sep"></span>
+    <span>样本 <b class="num" id="fsamples">—</b> 条</span>
+    <a class="txtbtn" href="/api/export.csv" download>导出 CSV ↓</a>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer">
+  <button class="closex" id="closeDrawer">×</button>
+  <h2>看板设置</h2>
+  <p class="dsub">修改后立即生效并保存到 config.json。<br>所有历史数据保存在本机 data/fans.db。</p>
+
+  <div class="field">
+    <label>监控账号（第一行为主账号）</label>
+    <div id="accEditor"></div>
+    <button class="addacc" id="addAcc">+ 添加一个对比账号</button>
+    <div class="hint">填 B 站 UID（空间地址里的数字）。新增账号从下一次采集开始记录，之前的历史数据不会补。</div>
+  </div>
+
+  <div class="field">
+    <label>采集间隔（秒）</label>
+    <input type="number" id="cfgInterval" min="15" max="3600" step="5">
+    <div class="hint">最低 15 秒。三个账号每轮各请求一次，建议 60 秒。</div>
+  </div>
+  <div class="field">
+    <label>主账号粉丝目标（可填多个）</label>
+    <input type="text" id="cfgTargets" placeholder="例如：10000, 12000">
+    <div class="hint">用逗号分隔，并排展示成多个进度环；最多 8 个。</div>
+  </div>
+
+  <div class="switch"><div><span>桌面通知</span><small>任一账号粉丝变化时弹系统通知</small></div><div class="tg" id="tgNotify"></div></div>
+  <div class="switch"><div><span>提醒音</span><small>变化发生时播放一声轻提示</small></div><div class="tg" id="tgSound"></div></div>
+  <div class="switch"><div><span>深色主题</span><small>也可点顶部的 ◐ 快速切换</small></div><div class="tg" id="tgTheme"></div></div>
+
+  <div class="btnrow">
+    <button class="primary" id="saveCfg">保存设置</button>
+    <button class="ghost" id="cancelCfg">取消</button>
+  </div>
+
+  <div class="divider"></div>
+  <div class="sect">数据与运行</div>
+  <a class="ghost" href="/api/export.csv" download>导出全部历史 CSV</a>
+  <button class="danger" id="stopBtn">停止监控并退出</button>
+</div>
+
+<div class="overlay" id="overlay"><div>监控已停止<small>关闭本窗口即可；重新启动 start.bat 继续采集</small></div></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const fmt = n => (n === null || n === undefined || isNaN(n)) ? "—" : Number(n).toLocaleString("zh-CN");
+const signed = n => (n === null || n === undefined || isNaN(n)) ? "—" : (n > 0 ? "+" : "") + Number(n).toLocaleString("zh-CN");
+const cls = n => n > 0 ? "up" : (n < 0 ? "down" : "muted");
+const pad = n => String(n).padStart(2, "0");
+const hhmm = ts => { const d = new Date(ts * 1000); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const hhmmss = ts => { const d = new Date(ts * 1000); return hhmm(ts) + ":" + pad(d.getSeconds()); };
+const fulltime = ts => { const d = new Date(ts * 1000);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const mmdd = ts => { const d = new Date(ts * 1000); return `${pad(d.getMonth()+1)}/${pad(d.getDate())}`; };
+const ago = ts => { if(!ts) return "暂无变动";
+  const s = Math.max(0, Math.floor(Date.now()/1000 - ts));
+  if(s < 60) return s + " 秒前";
+  if(s < 3600) return Math.floor(s/60) + " 分钟前";
+  if(s < 86400) return Math.floor(s/3600) + " 小时前";
+  return Math.floor(s/86400) + " 天前";
+};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const PALETTE = ["#fb7299", "#6c7cf0", "#f0a35a", "#3ddc9a", "#7f8cff", "#e06666", "#4fbfd6", "#c084fc"];
+const colorOf = i => PALETTE[i % PALETTE.length];
+
+let STATE = null, HIST = null, SPARK = null, EVENTS = [], RANGE = "24h", MODE = "abs";
+let hidden = new Set(), cardSig = "", lastEventId = null, booted = false;
+let timeOffset = 0, lastSuccess = 0, intervalSec = 60;
+let hoverX = null, geom = null, seriesCache = [], prevVals = {};
+
+async function api(path, opts){
+  const r = await fetch(path, {cache:"no-store", ...(opts||{})});
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+function setErr(msg){
+  const el = $("#errbar");
+  if(msg){ el.textContent = msg; el.classList.add("show"); } else el.classList.remove("show");
+}
+
+/* ---------- 主题 ---------- */
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  const tg = $("#tgTheme"); if(tg) tg.classList.toggle("on", t === "dark");
+  localStorage.setItem("bfb-theme", t);
+  if(HIST) drawChart();
+}
+function toggleTheme(){
+  const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(t);
+  api("/api/config", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({theme:t})}).catch(()=>{});
+}
+
+/* ---------- 提醒 ---------- */
+function beep(){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    [0, 0.13].forEach((t, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = i ? 1046 : 784;
+      g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.14, ac.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.22);
+      o.connect(g); g.connect(ac.destination);
+      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.24);
+    });
+    setTimeout(() => ac.close(), 700);
+  }catch(e){}
+}
+function notify(ev){
+  if(!STATE || !STATE.config.notify || !ev) return;
+  const title = ev.delta > 0 ? "涨粉啦 🎉 " + ev.name : ev.name + " 粉丝变动";
+  const body = `${signed(ev.delta)} 人，当前 ${fmt(ev.after)} 粉丝`;
+  if("Notification" in window && Notification.permission === "granted"){
+    try{ new Notification(title, {body, silent:true}); }catch(e){}
+  }
+  if(STATE.config.sound) beep();
+}
+function requestNotify(){
+  if("Notification" in window && Notification.permission === "default")
+    Notification.requestPermission().catch(()=>{});
+}
+
+/* ---------- 对比卡片 ---------- */
+function accentVars(i){
+  const c = colorOf(i);
+  return `--ac:${c};--ac-soft:${hexA(c, .13)}`;
+}
+function hexA(hex, a){
+  const h = hex.replace("#","");
+  const r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function buildCards(){
+  const box = $("#compare");
+  box.innerHTML = STATE.accounts.map((a, i) => `
+    <article class="card acct" data-uid="${a.uid}" style="${accentVars(i)}">
+      <div class="accttop">
+        <span class="rk">${i + 1}</span>
+        <img class="av" src="${a.avatar.indexOf("data:") === 0 ? a.avatar : a.avatar + "?v=" + a.uid}" alt="${esc(a.name)}"
+             onerror="this.outerHTML='<div class=&quot;avf&quot;>${esc(a.name.slice(0,1))}</div>'">
+        <div class="who">
+          <b title="${esc(a.name)}">${esc(a.name)}</b>
+          <div class="tagline"><span class="tag">${esc(a.tag || (a.is_main ? "主账号" : "对比"))}</span>
+            <span>UID ${a.uid}</span></div>
+        </div>
+        <a class="ext" href="${a.space}" target="_blank" rel="noopener" title="打开B站主页">↗</a>
+      </div>
+      <div class="acctnum"><span class="fnum num">—</span><span class="unit">粉丝</span></div>
+      <div class="acctsub">
+        <span class="t">今日 <b class="num">—</b></span>
+        <span class="muted">·</span>
+        <span class="muted">较上次 <b class="num">—</b></span>
+      </div>
+      <svg class="spark" viewBox="0 0 240 40" preserveAspectRatio="none">
+        <path class="area"></path><path class="line"></path>
+      </svg>
+      <div class="acctfoot">
+        <span class="vs">—</span>
+        <span>涨速 <b class="num vrate">—</b>/时</span>
+        <span class="right upd">—</span>
+      </div>
+      <div class="errline"></div>
+    </article>`).join("");
+}
+
+function renderCards(){
+  const sig = STATE.accounts.map(a => a.uid).join(",");
+  if(sig !== cardSig){ buildCards(); cardSig = sig; }
+  STATE.accounts.forEach((a, i) => {
+    const el = document.querySelector(`.acct[data-uid="${a.uid}"]`);
+    if(!el) return;
+    const st = a.stats || {};
+    el.querySelector(".rk").classList.toggle("top", a.rank === 1);
+    el.querySelector(".rk").textContent = a.rank || i + 1;
+    el.querySelector(".fnum").textContent = fmt(a.follower);
+    const t = el.querySelector(".acctsub .t b");
+    t.textContent = signed(st.today_delta); t.className = "num " + cls(st.today_delta);
+    const l = el.querySelector(".acctsub .muted b");
+    l.textContent = signed(st.last_delta); l.className = "num " + cls(st.last_delta);
+
+    const vs = el.querySelector(".vs");
+    if(a.is_main){
+      vs.innerHTML = `排名 <b class="num vrank">${a.rank || "—"}</b> / ${STATE.accounts.length}`;
+    } else if(a.vs_main === null || a.vs_main === undefined){
+      vs.innerHTML = "较主账号 <b class=\"num vdiff\">—</b>";
+    } else {
+      vs.innerHTML = `较主账号 <b class="num vdiff ${cls(a.vs_main)}">${signed(a.vs_main)}</b>`;
+    }
+    const sp = el.querySelector(".vrate");
+    sp.textContent = signed(st.avg_per_hour);
+    sp.className = "num vrate " + cls(st.avg_per_hour);
+    el.querySelector(".upd").textContent = a.ts ? hhmm(a.ts) + " 更新" : "待采集";
+
+    const err = el.querySelector(".errline");
+    if(a.health && a.health.status === "error"){
+      err.style.display = "block";
+      err.textContent = "采集异常：" + (a.health.last_error || "未知错误");
+    } else err.style.display = "none";
+
+    if(prevVals[a.uid] !== undefined && a.follower !== null && prevVals[a.uid] !== a.follower){
+      const f = el.querySelector(".fnum");
+      f.style.color = a.follower > prevVals[a.uid] ? "var(--up)" : "var(--down)";
+      setTimeout(() => { f.style.color = ""; }, 1400);
+    }
+    if(a.follower !== null) prevVals[a.uid] = a.follower;
+  });
+  renderSparks();
+}
+
+function renderSparks(){
+  if(!SPARK || !SPARK.series) return;
+  STATE.accounts.forEach(a => {
+    const el = document.querySelector(`.acct[data-uid="${a.uid}"] .spark`);
+    if(!el) return;
+    const pts = SPARK.series[String(a.uid)] || [];
+    const line = el.querySelector(".line"), area = el.querySelector(".area");
+    if(pts.length < 3){ line.setAttribute("d",""); area.setAttribute("d",""); return; }
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    let lo = Math.min(...ys), hi = Math.max(...ys);
+    if(hi === lo){ hi += 1; lo -= 1; }
+    const X = t => ((t - x0) / Math.max(1, x1 - x0)) * 240;
+    const Y = v => 36 - ((v - lo) / (hi - lo)) * 32;
+    let d = "";
+    let px = X(pts[0][0]), py = Y(pts[0][1]);
+    d = `M${px.toFixed(1)},${py.toFixed(1)}`;
+    for(let i = 1; i < pts.length; i++){
+      const x = X(pts[i][0]), y = Y(pts[i][1]);
+      d += `L${x.toFixed(1)},${py.toFixed(1)}L${x.toFixed(1)},${y.toFixed(1)}`;
+      py = y;
+    }
+    d += `L240,${py.toFixed(1)}`;
+    line.setAttribute("d", d);
+    area.setAttribute("d", d + "L240,40L0,40Z");
+  });
+}
+
+/* ---------- 目标 ---------- */
+function etaText(remain, rate){
+  if(remain === 0) return "已达成 🎉";
+  if(!(rate > 0.05)) return "涨速数据积累中";
+  const h = Math.ceil(remain / rate);
+  return h >= 48 ? `按今日速度约 ${(h / 24).toFixed(1)} 天` : `按今日速度约 ${h} 小时`;
+}
+function goalTitle(v){
+  if(v === 10000) return "万粉冲刺";
+  if(v % 10000 === 0) return `${v / 10000} 万粉丝目标`;
+  if(v % 1000 === 0) return `${(v / 10000).toFixed(1).replace(/\.0$/,"")} 万粉丝目标`;
+  return `${fmt(v)} 粉丝`;
+}
+function renderGoals(){
+  const main = STATE.accounts.find(a => a.is_main);
+  const box = $("#goalsBlock"), wrap = $("#goals");
+  if(!main || !main.goals || !main.goals.length){ box.style.display = "none"; return; }
+  box.style.display = "flex";
+  $("#goalOwner").textContent = main.name + " · 当前 " + fmt(main.follower);
+  const C = 2 * Math.PI * 31;
+  const rate = (main.stats && main.stats.avg_per_hour) || 0;
+  wrap.innerHTML = main.goals.map((g, i) => {
+    const c = colorOf(i);
+    const off = C * (1 - g.pct / 100);
+    return `<div class="goalitem">
+      <div class="ring">
+        <svg width="76" height="76" viewBox="0 0 76 76">
+          <circle cx="38" cy="38" r="31" fill="none" stroke="var(--ring-track)" stroke-width="8"></circle>
+          <circle cx="38" cy="38" r="31" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"
+            stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+        </svg>
+        <div class="rt"><div><b>${g.pct.toFixed(1)}%</b><span>达成</span></div></div>
+      </div>
+      <div class="ginfo">
+        <div>${goalTitle(g.value)}</div>
+        <div>还差 <b class="num">${fmt(g.remain)}</b> 人</div>
+        <p>${etaText(g.remain, rate)}</p>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- 明细表 ---------- */
+function buildTable(){
+  $("#tbody").innerHTML = STATE.accounts.map((a, i) => `
+    <tr data-uid="${a.uid}">
+      <td><div class="tname"><i style="background:${colorOf(i)}"></i>
+        <b>${esc(a.name)}</b>${a.is_main ? '<em>主</em>' : ''}</div></td>
+      <td class="num c-cur">—</td>
+      <td class="num c-today">—</td>
+      <td class="num c-d24">—</td>
+      <td class="num c-d7d">—</td>
+      <td class="num c-rate">—</td>
+      <td class="num c-chg">—</td>
+      <td class="num c-vs">—</td>
+    </tr>`).join("");
+  STATE.accounts.forEach((a, i) => {
+    const tr = document.querySelector(`#tbody tr[data-uid="${a.uid}"]`);
+    const st = a.stats || {};
+    const set = (sel, v, suffix) => {
+      const el = tr.querySelector(sel);
+      el.textContent = (typeof v === "number" ? signed(v) : v) + (suffix || "");
+      if(typeof v === "number") el.className = "num " + sel.slice(1) + " " + cls(v);
+    };
+    tr.querySelector(".c-cur").textContent = fmt(a.follower);
+    set(".c-today", st.today_delta || 0);
+    set(".c-d24", st.d24 || 0);
+    set(".c-d7d", st.d7d || 0);
+    set(".c-rate", st.avg_per_hour || 0);
+    tr.querySelector(".c-chg").textContent = fmt(st.today_changes);
+    const vs = tr.querySelector(".c-vs");
+    if(a.is_main || a.vs_main === null || a.vs_main === undefined){
+      vs.textContent = a.is_main ? "基准" : "—";
+      vs.className = "num c-vs muted";
+    } else {
+      vs.textContent = signed(a.vs_main);
+      vs.className = "num c-vs " + cls(a.vs_main);
+    }
+  });
+}
+
+function renderEvents(){
+  const box = $("#evlist");
+  if(!EVENTS.length){
+    box.innerHTML = `<div class="empty">还没有检测到粉丝变动。<br>保持看板运行，每一次涨跌都会记录在这里。</div>`;
+    return;
+  }
+  const idx = {};
+  STATE.accounts.forEach((a, i) => idx[a.uid] = i);
+  box.innerHTML = EVENTS.map(e => `
+    <div class="ev">
+      <span class="evtime num">${hhmmss(e.ts).slice(0,5)}</span>
+      <span class="evname"><i style="background:${colorOf(idx[e.uid] ?? 0)}"></i><span>${esc(e.name)}</span></span>
+      <span class="evdelta num ${cls(e.delta)}">${signed(e.delta)}</span>
+      <span class="evafter">→ <b class="num">${fmt(e.after)}</b></span>
+    </div>`).join("");
+}
+
+/* ---------- 图表 ---------- */
+function niceRange(lo, hi){
+  if(lo === hi){ lo -= 2; hi += 2; }
+  const pad = Math.max(1, Math.round((hi - lo) * 0.15));
+  lo -= pad; hi += pad;
+  const step = Math.max(1, Math.ceil((hi - lo) / 4));
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  return {lo, hi, step};
+}
+function valueAt(pts, t){
+  if(!pts || !pts.length) return null;
+  let lo = 0, hi = pts.length - 1, ans = -1;
+  while(lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if(pts[mid][0] <= t){ ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  if(ans < 0) return pts[0][1];
+  return pts[ans][1];
+}
+function buildSeries(){
+  if(!HIST) return [];
+  const list = [];
+  STATE.accounts.forEach((a, i) => {
+    const raw = HIST.series[String(a.uid)] || [];
+    if(!raw.length) return;
+    let pts = raw;
+    if(MODE === "delta"){
+      const base = raw[0][1];
+      pts = raw.map(p => [p[0], p[1] - base]);
+    }
+    list.push({uid: a.uid, name: a.name, color: colorOf(i), pts, raw, base: raw[0][1]});
+  });
+  return list;
+}
+function drawChart(){
+  const cv = $("#chart"), box = cv.parentElement;
+  const W = box.clientWidth, H = box.clientHeight;
+  if(!W || !H || !HIST) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement);
+  const C = k => css.getPropertyValue(k).trim();
+  const gridC = C("--grid"), mutedC = C("--muted"), textC = C("--text");
+
+  seriesCache = buildSeries();
+  const shown = seriesCache.filter(s => !hidden.has(s.uid));
+  const L = 62, R = 16, T = 16, B = 26;
+
+  if(!shown.length){
+    ctx.fillStyle = mutedC; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+    if(seriesCache.length){
+      ctx.fillText("已隐藏全部曲线，点击上方账号标签可重新显示", W/2, H/2);
+    } else {
+      ctx.fillText("暂无数据，正在持续采集中…", W/2, H/2 - 6);
+      ctx.fillText("运行一段时间后，这里会累积出三个账号的对比曲线", W/2, H/2 + 16);
+    }
+    geom = null;
+    $("#chartSub").textContent = seriesCache.length ? "当前未选中任何账号" : "该时间范围内还没有采样数据";
+    return;
+  }
+
+  const all = shown.flatMap(s => s.pts.map(p => p[1]));
+  const nr = niceRange(Math.min(...all), Math.max(...all));
+  const tsAll = shown.flatMap(s => s.pts.map(p => p[0]));
+  const t1 = Math.max(HIST.end || 0, Math.max(...tsAll)) + 1;
+  const dStart = Math.min(...tsAll);
+  const t0 = Math.max(HIST.start || dStart, dStart - Math.max(1, (t1 - dStart) * 0.02));
+  const X = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R);
+  const Y = v => T + (nr.hi - v) / Math.max(1, nr.hi - nr.lo) * (H - T - B);
+
+  // 网格 + Y 轴
+  ctx.font = "11px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for(let v = nr.lo; v <= nr.hi + 0.001; v += nr.step){
+    const y = Y(v);
+    ctx.strokeStyle = gridC; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
+    ctx.fillStyle = mutedC;
+    ctx.fillText(MODE === "delta" ? signed(Math.round(v)) : fmt(Math.round(v)), L - 9, y);
+  }
+  // X 轴
+  const labels = 5;
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const longRange = RANGE === "7d" || RANGE === "all";
+  const shortRange = (t1 - t0) < 300;
+  for(let i = 0; i < labels; i++){
+    const t = t0 + (t1 - t0) * i / (labels - 1);
+    const x = L + (W - L - R) * i / (labels - 1);
+    ctx.fillStyle = mutedC;
+    ctx.fillText(longRange ? mmdd(t) : (shortRange ? hhmmss(t) : hhmm(t)), x, H - B + 8);
+  }
+
+  // 每条曲线
+  const ends = [];
+  shown.forEach(s => {
+    const pts = s.pts;
+    const path = new Path2D();
+    let px = X(pts[0][0]), py = Y(pts[0][1]);
+    path.moveTo(px, py);
+    for(let i = 1; i < pts.length; i++){
+      const x = X(pts[i][0]), y = Y(pts[i][1]);
+      path.lineTo(x, py); path.lineTo(x, y);
+      px = x; py = y;
+    }
+    path.lineTo(X(t1), py);
+
+    if(s === shown[0]){
+      const fill = new Path2D(path);
+      fill.lineTo(X(t1), H - B); fill.lineTo(X(pts[0][0]), H - B); fill.closePath();
+      const grad = ctx.createLinearGradient(0, T, 0, H - B);
+      grad.addColorStop(0, hexA(s.color, .18));
+      grad.addColorStop(1, hexA(s.color, 0));
+      ctx.fillStyle = grad; ctx.fill(fill);
+    }
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+    ctx.stroke(path);
+
+    const ex = X(t1), ey = py;
+    ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(ex, ey, 3.6, 0, Math.PI*2); ctx.fill();
+    ends.push({x: ex, y: ey, color: s.color, val: pts[pts.length-1][1]});
+  });
+
+  // 末端数值标签（避免重叠）
+  ends.sort((a, b) => a.y - b.y);
+  let lastY = -99;
+  ends.forEach(e => {
+    const y = Math.min(H - B - 6, Math.max(T + 8, Math.max(e.y, lastY + 16)));
+    lastY = y;
+    const txt = MODE === "delta" ? signed(Math.round(e.val)) : fmt(Math.round(e.val));
+    ctx.font = "600 10.5px sans-serif";
+    const w = ctx.measureText(txt).width;
+    const bx = Math.max(L + 6, Math.min(W - R - w - 8, e.x - w - 12));
+    ctx.fillStyle = hexA(e.color, .14);
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bx - 4, y - 8, w + 8, 15, 4) : ctx.rect(bx - 4, y - 8, w + 8, 15);
+    ctx.fill();
+    ctx.fillStyle = e.color; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(txt, bx, y);
+  });
+
+  // hover
+  if(hoverX !== null && geom){
+    const hx = Math.max(L, Math.min(W - R, hoverX));
+    const t = t0 + (hx - L) / (W - L - R) * (t1 - t0);
+    ctx.strokeStyle = mutedC; ctx.globalAlpha = .4; ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, H - B); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+    const rows = shown.map(s => {
+      const v = valueAt(s.pts, t);
+      const rawV = valueAt(s.raw, t);
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(hx, Y(v), 3.4, 0, Math.PI*2); ctx.fill();
+      return {name: s.name, color: s.color, v, rawV};
+    });
+    const tip = $("#tip");
+    tip.innerHTML = `<div class="tt">${fulltime(Math.round(t))}</div>` + rows.map(r => `
+      <div class="trow"><i style="background:${r.color}"></i>${esc(r.name)}
+      <b class="num">${MODE === "delta" ? signed(Math.round(r.v)) : fmt(r.rawV)}</b></div>`).join("");
+    tip.style.left = Math.max(90, Math.min(W - 90, hx)) + "px";
+    tip.style.top = Math.max(40, Math.min(...rows.map(r => Y(r.v)))) + "px";
+    tip.classList.add("show");
+  } else {
+    $("#tip").classList.remove("show");
+  }
+
+  geom = {X, Y, T, B, L, R, W, H, t0, t1};
+
+  // 脚注
+  const hi = Math.max(...all), lo = Math.min(...all);
+  $("#fHigh").textContent = MODE === "delta" ? signed(Math.round(hi)) : fmt(hi);
+  $("#fLow").textContent = MODE === "delta" ? signed(Math.round(lo)) : fmt(lo);
+  const spanH = (Math.max(...tsAll) - Math.min(...tsAll)) / 3600;
+  $("#fSpan").textContent = spanH >= 48 ? (spanH/24).toFixed(1) + " 天" : spanH.toFixed(1) + " 小时";
+  $("#fNote").textContent = "显示 " + shown.length + " / " + seriesCache.length + " 个账号";
+  $("#chartSub").textContent = MODE === "delta"
+    ? "以各自区间起点为 0：看谁的增速更快，避免大盘差异压平曲线"
+    : "三条曲线共用同一纵轴：看绝对量级的差距";
+}
+
+/* ---------- 数据 ---------- */
+async function refreshAll(force){
+  try{
+    const s = await api("/api/state");
+    STATE = s;
+    intervalSec = s.config.interval;
+    lastSuccess = Math.max(0, ...s.accounts.map(a => (a.health && a.health.last_success_ts) || 0));
+    timeOffset = s.health.server_time * 1000 - Date.now();
+    if(!booted){ applyTheme(localStorage.getItem("bfb-theme") || s.config.theme || "light"); booted = true; }
+
+    renderCards();
+    renderGoals();
+    buildTable();
+    renderLegend();
+
+    const ok = s.health.status === "ok";
+    const partial = s.health.status === "partial";
+    const SNAP = !!window.__SNAPSHOT__;
+    $("#statusdot").className = "dot " + (SNAP ? "warn" : (ok ? "ok" : (partial ? "warn" : "err")));
+    $("#footdot").className = "dot " + (SNAP ? "warn" : (ok ? "ok" : (partial ? "warn" : "err")));
+    $("#statustext").textContent = SNAP ? "静态快照" : (ok ? "监控中" : (partial ? "部分异常" : "接口异常"));
+    $("#fstatus").textContent = SNAP ? "快照模式" : (ok ? "监控中" : (partial ? "部分异常" : "接口异常"));
+    const bad = s.accounts.filter(a => a.health.status === "error");
+    setErr(bad.length ? ("以下账号采集失败：" + bad.map(a => a.name + "（" + (a.health.last_error || "未知错误") + "）").join("；") + "，将自动退避重试") : "");
+
+    $("#hsub").textContent = `${s.config.accounts.length} 个账号 · 每 ${s.config.interval} 秒采集 · 自动采集`;
+    $("#fcount").textContent = s.config.accounts.length;
+    $("#finterval").textContent = s.config.interval;
+    $("#flast").textContent = lastSuccess ? hhmm(lastSuccess) : "—";
+    $("#fsamples").textContent = fmt(s.accounts.reduce((n, a) => n + ((a.stats && a.stats.samples) || 0), 0));
+
+    if(force || !HIST){ await loadHistory(); }
+    await loadSpark();
+    await loadEvents();
+  }catch(err){
+    setErr("无法连接本地采集服务，请确认 monitor.py 正在运行（" + err.message + "）");
+    $("#statustext").textContent = "已断开";
+  }
+}
+async function loadHistory(){
+  try{
+    HIST = await api("/api/history?range=" + RANGE);
+    drawChart();
+  }catch(e){}
+}
+async function loadSpark(){
+  try{
+    SPARK = (RANGE === "24h" && HIST) ? HIST : await api("/api/history?range=24h&spark=1");
+    renderSparks();
+  }catch(e){}
+}
+async function loadEvents(){
+  try{
+    const list = await api("/api/events?limit=80");
+    EVENTS = list;
+    const maxId = list.length ? list[0].id : 0;
+    if(lastEventId !== null && maxId > lastEventId){
+      const fresh = list.filter(e => e.id > lastEventId);
+      if(fresh.length){
+        notify(fresh[0]);
+        loadHistory();
+      }
+    }
+    lastEventId = maxId;
+    renderEvents();
+  }catch(e){}
+}
+function renderLegend(){
+  if(!STATE) return;
+  const box = $("#legend");
+  const sig = STATE.accounts.map(a => a.uid).join(",");
+  if(box.dataset.sig !== sig){
+    box.innerHTML = STATE.accounts.map((a, i) => `
+      <button class="lg" data-uid="${a.uid}" style="color:${colorOf(i)}">
+        <i style="background:${colorOf(i)}"></i><span style="color:var(--text)">${esc(a.name)}</span>
+        <b class="num" style="color:var(--text)">—</b>
+      </button>`).join("");
+    box.dataset.sig = sig;
+  }
+  STATE.accounts.forEach(a => {
+    const btn = box.querySelector(`.lg[data-uid="${a.uid}"]`);
+    if(!btn) return;
+    btn.classList.toggle("off", hidden.has(a.uid));
+    btn.querySelector("b").textContent = fmt(a.follower);
+  });
+}
+function tick(){
+  if(!STATE) return;
+  if(window.__SNAPSHOT__){ $("#fnext").textContent = "—"; return; }
+  const left = Math.max(0, Math.round(((lastSuccess + intervalSec) * 1000 - (Date.now() + timeOffset)) / 1000));
+  $("#fnext").textContent = left > 0 ? left + " 秒" : "同步中…";
+}
+
+/* ---------- 交互 ---------- */
+$("#rangeGroup").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]"); if(!b) return;
+  [...$("#rangeGroup").children].forEach(x => x.classList.toggle("on", x === b));
+  RANGE = b.dataset.r; hoverX = null; loadHistory();
+});
+$("#modeGroup").addEventListener("click", e => {
+  const b = e.target.closest("button[data-m]"); if(!b) return;
+  [...$("#modeGroup").children].forEach(x => x.classList.toggle("on", x === b));
+  MODE = b.dataset.m; hoverX = null; drawChart();
+});
+$("#legend").addEventListener("click", e => {
+  const b = e.target.closest(".lg"); if(!b) return;
+  const uid = Number(b.dataset.uid);
+  if(hidden.has(uid)) hidden.delete(uid); else hidden.add(uid);
+  renderLegend(); drawChart();
+});
+$("#chart").addEventListener("mousemove", e => {
+  const r = $("#chart").getBoundingClientRect();
+  hoverX = e.clientX - r.left; drawChart();
+});
+$("#chart").addEventListener("mouseleave", () => { hoverX = null; drawChart(); });
+window.addEventListener("scroll", () => { if(hoverX !== null){ hoverX = null; drawChart(); } }, {passive:true});
+window.addEventListener("resize", () => drawChart());
+$("#themeBtn").addEventListener("click", toggleTheme);
+$("#refreshBtn").addEventListener("click", async () => {
+  try{ await api("/api/refresh"); }catch(e){}
+  setTimeout(() => refreshAll(true), 1200);
+});
+$("#setBtn").addEventListener("click", () => openDrawer(true));
+$("#closeDrawer").addEventListener("click", () => openDrawer(false));
+$("#mask").addEventListener("click", () => openDrawer(false));
+$("#cancelCfg").addEventListener("click", () => openDrawer(false));
+
+function accRow(uid, name){
+  const d = document.createElement("div");
+  d.className = "accrow";
+  d.innerHTML = `<input class="uid" type="text" inputmode="numeric" value="${uid || ""}" placeholder="B站UID">
+                 <input class="nm" type="text" value="${esc(name || "")}" placeholder="账号名称（可留空）">
+                 <button class="del" title="移除">×</button>`;
+  d.querySelector(".del").addEventListener("click", () => d.remove());
+  return d;
+}
+function renderAccountEditor(){
+  const box = $("#accEditor");
+  box.innerHTML = "";
+  STATE.config.accounts.forEach((a, i) => {
+    const row = accRow(a.uid, a.name);
+    if(i === 0) row.querySelector(".uid").disabled = true;
+    box.appendChild(row);
+  });
+}
+function openDrawer(show){
+  $("#drawer").classList.toggle("show", show);
+  $("#mask").classList.toggle("show", show);
+  if(show && STATE){
+    const c = STATE.config;
+    renderAccountEditor();
+    $("#cfgInterval").value = c.interval;
+    $("#cfgTargets").value = (c.targets || []).join(", ");
+    $("#tgNotify").classList.toggle("on", !!c.notify);
+    $("#tgSound").classList.toggle("on", !!c.sound);
+    $("#tgTheme").classList.toggle("on", document.documentElement.getAttribute("data-theme") === "dark");
+  }
+}
+$("#addAcc").addEventListener("click", () => $("#accEditor").appendChild(accRow("", "")));
+[["#tgNotify","notify"],["#tgSound","sound"]].forEach(([id]) => {
+  $(id).addEventListener("click", () => $(id).classList.toggle("on"));
+});
+$("#tgTheme").addEventListener("click", () => {
+  $("#tgTheme").classList.toggle("on");
+  applyTheme($("#tgTheme").classList.contains("on") ? "dark" : "light");
+});
+$("#tgNotify").addEventListener("click", () => {
+  if($("#tgNotify").classList.contains("on")) requestNotify();
+});
+$("#saveCfg").addEventListener("click", async () => {
+  const old = {};
+  STATE.config.accounts.forEach(a => old[a.uid] = a);
+  const rows = [...$("#accEditor").querySelectorAll(".accrow")];
+  const accounts = [];
+  const seen = new Set();
+  rows.forEach((r, i) => {
+    const uid = parseInt(r.querySelector(".uid").value, 10);
+    if(!Number.isFinite(uid) || uid <= 0 || seen.has(uid)) return;
+    seen.add(uid);
+    const name = r.querySelector(".nm").value.trim() || (old[uid] ? old[uid].name : ("UID " + uid));
+    accounts.push({uid, name, official: (old[uid] && old[uid].official) || "",
+                   tag: i === 0 ? "主账号" : "对比"});
+  });
+  if(!accounts.length){ setErr("至少保留一个账号"); return; }
+  const targets = ($("#cfgTargets").value || "").split(/[,，\s]+/)
+    .map(s => parseInt(s, 10)).filter(n => Number.isFinite(n) && n > 0);
+  const patch = {
+    interval: parseInt($("#cfgInterval").value, 10) || 60,
+    targets: [...new Set(targets)].sort((a, b) => a - b).slice(0, 8).length ? [...new Set(targets)].sort((a, b) => a - b).slice(0, 8) : [10000],
+    accounts,
+    notify: $("#tgNotify").classList.contains("on"),
+    sound: $("#tgSound").classList.contains("on"),
+    theme: $("#tgTheme").classList.contains("on") ? "dark" : "light",
+  };
+  try{
+    await api("/api/config", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(patch)});
+    applyTheme(patch.theme);
+    openDrawer(false);
+    cardSig = ""; $("#legend").dataset.sig = ""; hidden = new Set();
+    await refreshAll(true);
+  }catch(e){ setErr("保存失败：" + e.message); }
+});
+$("#stopBtn").addEventListener("click", async () => {
+  if(!confirm("确定停止监控吗？历史数据会完整保留，重新启动 start.bat 即可继续。")) return;
+  try{ await api("/api/shutdown", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"}); }catch(e){}
+  $("#overlay").classList.add("show");
+});
+
+if(window.__SNAPSHOT__){
+  const snap = window.__SNAPSHOT__;
+  const bar = $("#snapbar");
+  bar.style.display = "flex";
+  bar.innerHTML = `静态快照 · 数据截止 <span style="color:inherit;margin:0 4px">&nbsp;${esc(snap.cutoff || "—")}</span> · 自动更新`;
+  const rb = $("#refreshBtn"); if(rb) rb.style.display = "none";
+  const sb = $("#setBtn"); if(sb) sb.style.display = "none";
+  document.querySelectorAll('a[href^="/api/export.csv"]').forEach(el => el.style.display = "none");
+  document.title = "B站粉丝对比监控台 · 静态快照";
+}
+
+applyTheme(localStorage.getItem("bfb-theme") || "light");
+refreshAll(true);
+setInterval(() => refreshAll(false), 5000);
+setInterval(tick, 1000);
+setInterval(loadHistory, 60000);
+</script>
+</body>
+</html>
